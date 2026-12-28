@@ -55,6 +55,9 @@ interface ResultDao {
     @Query("SELECT * FROM item_results WHERE jobId = :jobId")
     fun forJob(jobId: Long): Flow<List<ItemResult>>
 
+    @Query("SELECT * FROM item_results WHERE jobId = :jobId")
+    suspend fun listFor(jobId: Long): List<ItemResult>
+
     @Upsert
     suspend fun upsert(r: ItemResult)
 
@@ -70,6 +73,9 @@ interface FindingDao {
     @Query("SELECT * FROM findings WHERE id = :id")
     suspend fun get(id: Long): Finding?
 
+    @Query("SELECT * FROM findings WHERE jobId = :jobId ORDER BY createdAt")
+    suspend fun listFor(jobId: Long): List<Finding>
+
     @Upsert
     suspend fun upsert(f: Finding): Long
 
@@ -81,6 +87,15 @@ interface FindingDao {
 interface PhotoDao {
     @Query("SELECT * FROM photos WHERE jobId = :jobId ORDER BY takenAt")
     fun forJob(jobId: Long): Flow<List<Photo>>
+
+    @Query("SELECT * FROM photos WHERE jobId = :jobId ORDER BY takenAt")
+    suspend fun listFor(jobId: Long): List<Photo>
+
+    @Query("SELECT * FROM photos WHERE id = :id")
+    suspend fun get(id: Long): Photo?
+
+    @Query("UPDATE photos SET uri = :uri WHERE id = :id")
+    suspend fun setUri(id: Long, uri: String)
 
     @Insert
     suspend fun insert(p: Photo): Long

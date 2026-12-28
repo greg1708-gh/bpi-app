@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Settings
@@ -99,6 +100,10 @@ fun AppNav() {
             JumpScreen(nav, it.arguments!!.getLong("jobId"))
         }
         composable("settings") { SettingsScreen(nav) }
+        composable("report/{jobId}", listOf(navArgument("jobId") { type = NavType.LongType })) { ReportScreen(nav, it.arguments!!.getLong("jobId")) }
+        composable("send/{jobId}", listOf(navArgument("jobId") { type = NavType.LongType })) { SendScreen(nav, it.arguments!!.getLong("jobId")) }
+        composable("camera/{jobId}", listOf(navArgument("jobId") { type = NavType.LongType })) { CameraScreen(nav, it.arguments!!.getLong("jobId")) }
+        composable("markup/{photoId}", listOf(navArgument("photoId") { type = NavType.LongType })) { MarkupScreen(nav, it.arguments!!.getLong("photoId")) }
     }
 }
 
@@ -162,6 +167,6 @@ fun JobNav(nav: NavHostController, jobId: Long, current: String) = NavRow(
         NavItem("Areas", Icons.Filled.Home) { nav.navigate("job/$jobId") { popUpTo("job/$jobId") { inclusive = true }; launchSingleTop = true } },
         NavItem("Jump to", Icons.AutoMirrored.Filled.List) { nav.navigate("jump/$jobId") { launchSingleTop = true } },
         NavItem("Library", Icons.AutoMirrored.Filled.Comment) { nav.navigate(Routes.library(jobId = jobId)) { launchSingleTop = true } },
-        NavItem("Jobs", Icons.Filled.Work) { nav.tab("jobs") }
+        NavItem("Report", Icons.Filled.Description) { nav.navigate("report/$jobId") { launchSingleTop = true } }
     ), current
 )

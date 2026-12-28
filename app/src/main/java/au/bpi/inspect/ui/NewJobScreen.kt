@@ -110,6 +110,16 @@ fun NewJobScreen(nav: NavHostController, jobId: Long, presetClientId: Long, star
                 address = address.trim(), purpose = purpose, scope = finalScope, specialScope = if (purpose == "Special purpose") special.trim() else "",
                 clientId = clientId, agentId = agentId, dateEpochDay = day, startMin = start, durationMin = duration,
                 agreementAccepted = agreed,
+                propsJson = run {
+                    val pm = J.map(base.propsJson).toMutableMap()
+                    if (agreed && pm["_tcAccepted"].isNullOrBlank()) {
+                        val set = prefs.tcSet(purpose)
+                        pm["_tcVersion"] = prefs.tcVersion(set).toString()
+                        pm["_tcAccepted"] = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    }
+                    if (!agreed) { pm.remove("_tcAccepted"); pm.remove("_tcVersion") }
+                    J.map(pm)
+                },
                 status = if (open && base.status == "Booked") "In progress" else base.status
             )
             val rid = db.jobs().upsert(job)
@@ -224,7 +234,8 @@ fun NewJobScreen(nav: NavHostController, jobId: Long, presetClientId: Long, star
                 Checkbox(checked = agreed, onCheckedChange = { agreed = it })
                 Column {
                     Text("Pre-inspection agreement & T&Cs accepted", fontWeight = FontWeight.SemiBold)
-                    Text("Scope, limitations and fee agreed before inspecting", color = C.Muted, fontSize = 14.sp)
+                    val set = prefs.tcSet(purpose)
+                    Text("${prefs.tcName(set)} T&Cs v${prefs.tcVersion(set)}" + if (prefs.tcText(set).value.isBlank()) " (not written yet – add in Settings)" else "", color = C.Muted, fontSize = 14.sp)
                 }
             }
         }

@@ -62,20 +62,63 @@ object Actions {
         start(ctx, i, anyCal)
     }
 
-    /**
-     * Creates the Gallery entry the camera will write the full-resolution photo into,
-     * in Pictures/Inspections/<address> <date>.
-     */
-    fun newPhotoUri(ctx: Context, job: Job): Uri? {
+    /** Gallery folder for a job's photos: Pictures/Inspections/<address> <date>. */
+    fun albumPath(job: Job): String {
         val folder = (job.address.ifBlank { "Job ${job.id}" } + " " + LocalDate.ofEpochDay(job.dateEpochDay).format(DateTimeFormatter.ofPattern("dd-MM-yyyy")))
             .replace(Regex("[\\\\/:*?\"<>|]"), "-").trim()
-        val name = "BPI_" + System.currentTimeMillis() + ".jpg"
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Inspections/" + folder)
+        return Environment.DIRECTORY_PICTURES + "/Inspections/" + folder
+    }
+
+    fun photoValues(job: Job, suffix: String = ""): ContentValues = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "BPI_" + System.currentTimeMillis() + suffix + ".jpg")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        put(MediaStore.Images.Media.RELATIVE_PATH, albumPath(job))
+    }
+
+    /** Creates the Gallery entry the phone's camera app writes the full-resolution photo into. */
+    fun newPhotoUri(ctx: Context, job: Job): Uri? =
+        ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photoValues(job))
+
+    /** Opens a file (e.g. the report PDF) in the phone's viewer. */
+    fun view(ctx: Context, uri: Uri, mime: String) {
+        start(ctx, Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
+    private fun multi(action: String, uris: List<Uri>): Intent {
+        val i = Intent(action).setType(if (uris.size == 1 && action == Intent.ACTION_SEND) "application/pdf" else "*/*")
+        if (uris.isNotEmpty()) {
+            val clip = android.content.ClipData.newRawUri("files", uris.first())
+            uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) }
+            i.clipData = clip
         }
-        return ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return i
+    }
+
+    /** Opens the chosen email app with everything filled in. Returns false if no email app could be opened. */
+    fun sendEmail(ctx: Context, app: String, to: List<String>, cc: List<String>, subject: String, body: String, files: List<Uri>): Boolean {
+        val i = multi(Intent.ACTION_SEND_MULTIPLE, files)
+            .putExtra(Intent.EXTRA_EMAIL, to.toTypedArray())
+            .putExtra(Intent.EXTRA_CC, cc.toTypedArray())
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            .putExtra(Intent.EXTRA_TEXT, body)
+        val pkg = when (app) { "Outlook" -> "com.microsoft.office.outlook"; "Gmail" -> "com.google.android.gm"; else -> null }
+        if (pkg != null) {
+            try { ctx.startActivity(Intent(i).setPackage(pkg)); return true } catch (_: Exception) {
+                Toast.makeText(ctx, "$app isn't installed – choose an email app", Toast.LENGTH_LONG).show()
+            }
+        }
+        return try { ctx.startActivity(Intent.createChooser(i, "Send report with")); true } catch (_: Exception) { false }
+    }
+
+    /** Hands the report and photos to the Google Drive app, which asks which account and folder to save to. */
+    fun saveToDrive(ctx: Context, files: List<Uri>) {
+        val i = multi(Intent.ACTION_SEND_MULTIPLE, files)
+        try { ctx.startActivity(Intent(i).setPackage("com.google.android.apps.docs")) } catch (_: Exception) {
+            Toast.makeText(ctx, "Google Drive app not found – choose where to save", Toast.LENGTH_LONG).show()
+            start(ctx, Intent.createChooser(i, "Back up to"))
+        }
     }
 
     /** Removes an empty Gallery entry if the photo was cancelled. */

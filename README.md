@@ -27,9 +27,16 @@ Every push to `main` runs the **Build app** workflow (GitHub Actions). It builds
 - Jump to: areas, rooms and findings
 - Settings: business details, default durations, travel buffer, default area order
 
-## Stage 2 (next)
+## Stage 2
 
-Report PDF, check-before-sending screen (Outlook/Gmail), T&Cs, standard attachments, Google Drive backup, built-in camera locked to ultra-wide · 3:4 · 12M, photo mark-up.
+- Report PDF: cover with logo and business details, property details, summary with counts and inspector's summary, findings by area with photos and trade recommendations, items with no significant defects, trades to consult, limitations and areas not inspected, T&Cs, sign-off, "Page n of N"
+- Report screen: unfinished-items check, section on/off, Preview PDF
+- Check before sending: recipients (client + agent CC with permission), editable subject/message, standard attachments, extra files from phone or Google Drive, opens Outlook / Gmail / chooser
+- Google Drive backup through the Drive app after sending
+- Built-in camera locked to lens / aspect / resolution from Settings (default ultra-wide 0.6x, 3:4, 12M), several shots in a row
+- Photo mark-up: arrow, circle, pen, text, colours, undo; saves a marked copy, original kept
+- Settings: ABN, phone, email, logo, email app, camera, photo size, T&Cs (two versioned sets), standard attachments
+- Bookings record the T&Cs version the client accepted
 
 ## Code
 

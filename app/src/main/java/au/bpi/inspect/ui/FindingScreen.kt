@@ -137,9 +137,22 @@ fun FindingScreen(
     }
     fun takePhoto() {
         val j = job ?: return
+        if (app.prefs.camera.value == "builtin") { nav.navigate("camera/$jobId"); return }
         val u = Actions.newPhotoUri(ctx, j) ?: return
         pendingUri = u
         camera.launch(u)
+    }
+
+    // Photos taken with the built-in camera come back here.
+    val shots by handle.getStateFlow(SHOTS, "").collectAsState()
+    LaunchedEffect(shots) {
+        if (shots.isNotEmpty()) {
+            shots.split("\n").filter { it.isNotBlank() }.forEach { u ->
+                val pid = db.photos().insert(Photo(jobId = jobId, findingId = id.takeIf { it > 0 }, uri = u))
+                if (id == 0L) draftPhotoIds = draftPhotoIds + pid
+            }
+            handle[SHOTS] = ""
+        }
     }
 
     fun save() = scope.launch {
@@ -172,7 +185,7 @@ fun FindingScreen(
                 Box {
                     AsyncImage(
                         model = p.uri, contentDescription = "Photo", contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)).background(C.Tint)
+                        modifier = Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)).background(C.Tint).clickable { nav.navigate("markup/${p.id}") }
                     )
                     IconButton(onClick = { scope.launch { db.photos().delete(p); draftPhotoIds = draftPhotoIds - p.id } },
                         modifier = Modifier.align(Alignment.TopEnd).size(32.dp).background(Color(0x99000000), RoundedCornerShape(16.dp))) {
@@ -187,7 +200,7 @@ fun FindingScreen(
                 gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
         }
-        Text("Photos are saved full-size to your Gallery in Pictures › Inspections › ${job?.address ?: ""}. Removing one here doesn't delete it from your Gallery.", fontSize = 12.sp, color = C.Muted)
+        Text("Photos are saved full-size to your Gallery in Pictures › Inspections › ${job?.address ?: ""}. Tap a photo to mark it up. Removing one here doesn't delete it from your Gallery.", fontSize = 12.sp, color = C.Muted)
 
         SectionLabel("Classification")
         ChoiceChips(classes, { it == cls }, { cls = it }, { ratingColors(it) })
